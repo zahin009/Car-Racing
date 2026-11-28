@@ -2,62 +2,92 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supra MK4 Forest Highway</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Supra MK4 Mobile & PC Highway</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { background: #000; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        body { background: #000; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; touch-action: none; }
         canvas { display: block; width: 100vw; height: 100vh; }
         #hud {
-            position: fixed; bottom: 25px; right: 25px; background: rgba(10, 12, 18, 0.88);
-            border: 2px solid #ff3300; border-radius: 14px; padding: 15px 25px;
-            color: #fff; text-align: right; box-shadow: 0 0 25px rgba(255, 51, 0, 0.4);
+            position: fixed; top: 15px; right: 15px; background: rgba(10, 12, 18, 0.85);
+            border: 2px solid #ff3300; border-radius: 12px; padding: 10px 18px;
+            color: #fff; text-align: right; box-shadow: 0 0 20px rgba(255, 51, 0, 0.35);
+            z-index: 10;
         }
-        #car-badge { font-size: 12px; color: #ff6633; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
-        #speed { font-size: 48px; font-weight: 800; color: #ffffff; line-height: 1; }
-        #unit { font-size: 13px; color: #aaa; letter-spacing: 2px; }
-        #nitro-wrap { width: 150px; height: 8px; background: #222; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+        #car-badge { font-size: 10px; color: #ff6633; font-weight: bold; letter-spacing: 1px; }
+        #speed { font-size: 36px; font-weight: 800; color: #ffffff; line-height: 1; }
+        #unit { font-size: 11px; color: #aaa; letter-spacing: 2px; }
+        #nitro-wrap { width: 110px; height: 6px; background: #222; border-radius: 4px; margin-top: 6px; overflow: hidden; margin-left: auto; }
         #nitro-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff0000, #ff8800); }
         #top-panel {
-            position: fixed; top: 20px; left: 20px; background: rgba(10, 12, 18, 0.85);
-            padding: 12px 20px; border-radius: 10px; border-left: 4px solid #ff3300; color: #fff;
+            position: fixed; top: 15px; left: 15px; background: rgba(10, 12, 18, 0.85);
+            padding: 10px 16px; border-radius: 10px; border-left: 4px solid #ff3300; color: #fff;
+            z-index: 10;
         }
-        #controls {
-            position: fixed; bottom: 25px; left: 25px; background: rgba(0, 0, 0, 0.72);
-            padding: 12px 18px; border-radius: 10px; color: #ddd; font-size: 13px; line-height: 1.6;
+        /* মোবাইল ও মাউস অন-স্ক্রিন কন্ট্রোল বাটন */
+        #mobile-controls {
+            position: fixed; bottom: 20px; left: 0; width: 100%;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            padding: 0 20px; pointer-events: none; z-index: 20;
         }
+        .ctrl-group { display: flex; gap: 12px; pointer-events: auto; }
+        .touch-btn {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: rgba(20, 25, 35, 0.75); border: 2px solid rgba(255, 255, 255, 0.35);
+            color: #fff; font-size: 22px; font-weight: bold;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; backdrop-filter: blur(4px);
+        }
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(255, 51, 0, 0.85); border-color: #fff; transform: scale(0.94);
+        }
+        #btn-gas { border-color: #00e676; color: #00e676; height: 74px; width: 74px; font-size: 15px; }
+        #btn-brake { border-color: #ff1744; color: #ff1744; font-size: 14px; }
+        #btn-nitro { border-color: #ff9100; color: #ff9100; font-size: 13px; }
         #game-over {
-            display: none; position: fixed; inset: 0; background: rgba(15, 0, 5, 0.78);
+            display: none; position: fixed; inset: 0; background: rgba(15, 0, 5, 0.82);
             flex-direction: column; justify-content: center; align-items: center; color: #fff; z-index: 99;
+            text-align: center; padding: 20px;
         }
-        #game-over h1 { font-size: 48px; color: #ff3355; margin-bottom: 10px; text-shadow: 0 0 20px #ff0033; }
-        #game-over p { font-size: 20px; margin-bottom: 25px; color: #ccc; }
+        #game-over h1 { font-size: 40px; color: #ff3355; margin-bottom: 10px; text-shadow: 0 0 20px #ff0033; }
+        #game-over p { font-size: 18px; margin-bottom: 25px; color: #ccc; }
         #restart-btn {
-            padding: 14px 36px; font-size: 18px; font-weight: bold; background: #ff3300;
+            padding: 14px 34px; font-size: 18px; font-weight: bold; background: #ff3300;
             color: #fff; border: none; border-radius: 8px; cursor: pointer;
         }
-        #restart-btn:hover { background: #ff5522; }
     </style>
 </head>
 <body>
     <div id="top-panel">
-        <div style="font-size: 12px; color: #aaa;">দূরত্ব অতিক্রম</div>
-        <div id="dist-text" style="font-size: 24px; font-weight: bold;">0.00 km</div>
+        <div style="font-size: 11px; color: #aaa;">দূরত্ব অতিক্রম</div>
+        <div id="dist-text" style="font-size: 20px; font-weight: bold;">0.00 km</div>
     </div>
-    <div id="controls">
-        <b>W / ↑ :</b> স্পিড বাড়ান<br><b>S / ↓ :</b> ব্রেক করুন<br>
-        <b>A / D :</b> ডানে ও বামে ঘোরান<br><b>Shift :</b> টার্বো ফায়ার বুস্ট
-    </div>
+
     <div id="hud">
-        <div id="car-badge">TOYOTA SUPRA MK4</div>
+        <div id="car-badge">SUPRA MK4</div>
         <div id="speed">0</div><div id="unit">KM/H</div>
         <div id="nitro-wrap"><div id="nitro-bar"></div></div>
     </div>
+
+    <!-- মোবাইল টাচ কন্ট্রোল -->
+    <div id="mobile-controls">
+        <div class="ctrl-group">
+            <div class="touch-btn" id="btn-left">◀</div>
+            <div class="touch-btn" id="btn-right">▶</div>
+        </div>
+        <div class="ctrl-group">
+            <div class="touch-btn" id="btn-nitro">FIRE</div>
+            <div class="touch-btn" id="btn-brake">STOP</div>
+            <div class="touch-btn" id="btn-gas">RACE</div>
+        </div>
+    </div>
+
     <div id="game-over">
         <h1>দুর্ঘটনা ঘটেছে!</h1>
         <p id="final-dist">আপনি 0.00 km পথ চালিয়েছেন</p>
-        <button id="restart-btn" onclick="restartGame()">আবার শুরু করুন (Space)</button>
+        <button id="restart-btn" onclick="restartGame()">আবার শুরু করুন</button>
     </div>
+
     <canvas id="gameCanvas"></canvas>
     <script>
         const canvas = document.getElementById('gameCanvas');
@@ -73,15 +103,20 @@
         const carColors = ['#3498db', '#f1c40f', '#9b59b6', '#2ecc71', '#ecf0f1', '#95a5a6'];
         const keys = { w: false, a: false, s: false, d: false, shift: false };
 
-        // সাউন্ড সেটআপ (আপনার crash.wav.wav + ব্যাকআপ সাউন্ড)
         const crashSound = new Audio('./crash.wav.wav');
         crashSound.preload = 'auto';
         let audioUnlocked = false;
 
+        function unlockAudio() {
+            if (!audioUnlocked) {
+                crashSound.load();
+                audioUnlocked = true;
+            }
+        }
+
         function playCrashAudio() {
             crashSound.currentTime = 0;
             crashSound.play().catch(() => {
-                // যদি ব্রাউজার বা ফাইল পাথ ব্লক করে, তবে বিল্ট-ইন ক্র্যাশ সাউন্ড বাজবে
                 try {
                     const actx = new (window.AudioContext || window.webkitAudioContext)();
                     const bufferSize = actx.sampleRate * 0.6;
@@ -98,11 +133,39 @@
             });
         }
 
+        // টাচ এবং মাউস বাটন বাইন্ডিং (ফোন ও পিসি উভয়ের জন্য)
+        function bindButton(id, keyName, autoGas = false) {
+            const btn = document.getElementById(id);
+            const start = (e) => {
+                e.preventDefault();
+                unlockAudio();
+                keys[keyName] = true;
+                if (autoGas) keys.w = true;
+                btn.classList.add('active');
+            };
+            const end = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                if (autoGas) keys.w = false;
+                btn.classList.remove('active');
+            };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        }
+
+        bindButton('btn-left', 'a');
+        bindButton('btn-right', 'd');
+        bindButton('btn-gas', 'w');
+        bindButton('btn-brake', 's');
+        bindButton('btn-nitro', 'shift', true); // FIRE চাপলে অটো রেস ও আগুন বের হবে
+
+        // কিবোর্ড কন্ট্রোল (পিসির জন্য)
         window.addEventListener('keydown', e => {
-            if (!audioUnlocked) {
-                crashSound.load();
-                audioUnlocked = true;
-            }
+            unlockAudio();
             const k = e.key.toLowerCase();
             if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
             if (k === 's' || e.key === 'ArrowDown') keys.s = true;
@@ -286,7 +349,7 @@
             ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, horizon);
 
             ctx.fillStyle = '#fefae0'; ctx.shadowColor = '#fefae0'; ctx.shadowBlur = 30;
-            ctx.beginPath(); ctx.arc(W * 0.78, horizon * 0.35, 28, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+            ctx.beginPath(); ctx.arc(W * 0.78, horizon * 0.35, 24, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
 
             ctx.fillStyle = '#081021'; ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(0, horizon - 35);
             ctx.lineTo(W * 0.2, horizon - 75); ctx.lineTo(W * 0.45, horizon - 30); ctx.lineTo(W * 0.7, horizon - 85);
@@ -300,14 +363,14 @@
                 ctx.fillRect(0, y1, W, y2 - y1 + 1);
             }
 
-            const roadTopW = W * 0.08, roadBotW = W * 0.85;
+            const roadTopW = W * 0.12, roadBotW = Math.min(W * 0.94, 950);
             const roadGrad = ctx.createLinearGradient(0, horizon, 0, H);
             roadGrad.addColorStop(0, '#16181d'); roadGrad.addColorStop(1, '#262932');
             ctx.fillStyle = roadGrad; ctx.beginPath();
             ctx.moveTo(W / 2 - roadTopW / 2, horizon); ctx.lineTo(W / 2 + roadTopW / 2, horizon);
             ctx.lineTo(W / 2 + roadBotW / 2, H); ctx.lineTo(W / 2 - roadBotW / 2, H); ctx.closePath(); ctx.fill();
 
-            ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 5; ctx.beginPath();
+            ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 4; ctx.beginPath();
             ctx.moveTo(W / 2 - roadTopW * 0.46, horizon); ctx.lineTo(W / 2 - roadBotW * 0.46, H);
             ctx.moveTo(W / 2 + roadTopW * 0.46, horizon); ctx.lineTo(W / 2 + roadBotW * 0.46, H); ctx.stroke();
 
@@ -316,23 +379,26 @@
                 if (zNext > 1) continue;
                 let y1 = horizon + Math.pow(z, 2) * (H - horizon), y2 = horizon + Math.pow(zNext, 2) * (H - horizon);
                 let w1 = roadTopW + (roadBotW - roadTopW) * Math.pow(z, 2), w2 = roadTopW + (roadBotW - roadTopW) * Math.pow(zNext, 2);
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 2 + z * 5;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 2 + z * 4;
                 ctx.beginPath(); ctx.moveTo(W / 2 - w1 * 0.16, y1); ctx.lineTo(W / 2 - w2 * 0.16, y2); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(W / 2 + w1 * 0.16, y1); ctx.lineTo(W / 2 + w2 * 0.16, y2); ctx.stroke();
             }
 
             const pScreenX = W / 2 + playerX * (roadBotW * 0.42);
-            const lightGrad = ctx.createLinearGradient(pScreenX, H - 90, pScreenX, H - 300);
+            const carBottomY = W < 600 ? H - 105 : H - 55;
+            const lightGrad = ctx.createLinearGradient(pScreenX, carBottomY - 30, pScreenX, carBottomY - 240);
             lightGrad.addColorStop(0, 'rgba(255, 255, 220, 0.38)'); lightGrad.addColorStop(1, 'rgba(255, 255, 220, 0)');
             ctx.fillStyle = lightGrad; ctx.beginPath();
-            ctx.moveTo(pScreenX - 45, H - 90); ctx.lineTo(pScreenX + 45, H - 90);
-            ctx.lineTo(pScreenX + 135, H - 300); ctx.lineTo(pScreenX - 135, H - 300); ctx.fill();
+            ctx.moveTo(pScreenX - 40, carBottomY - 30); ctx.lineTo(pScreenX + 40, carBottomY - 30);
+            ctx.lineTo(pScreenX + 125, carBottomY - 240); ctx.lineTo(pScreenX - 125, carBottomY - 240); ctx.fill();
         }
 
         function updateAndDraw() {
             ctx.clearRect(0, 0, W, H);
             drawEnvironment();
-            const horizon = H * 0.42, roadTopW = W * 0.08, roadBotW = W * 0.85;
+            const horizon = H * 0.42, roadTopW = W * 0.12, roadBotW = Math.min(W * 0.94, 950);
+            const mobileScale = Math.min(1.15, Math.max(0.68, W / 520));
+            const carBottomY = W < 600 ? H - 105 : H - 55;
             const isBoosting = keys.shift && nitro > 1 && keys.w && !isGameOver;
 
             if (!isGameOver) {
@@ -360,8 +426,7 @@
                     let t = traffic[i];
                     t.z += (speed - t.speed) * 0.00014;
 
-                    // সঠিক কলিশন চেক (গাড়ি উধাও হবে না, ঠিক ধাক্কার জায়গায় থামবে)
-                    if (t.z >= 0.87 && t.z <= 0.95 && Math.abs(t.lane - playerX) < 0.22 && speed > 5) {
+                    if (t.z >= 0.86 && t.z <= 0.94 && Math.abs(t.lane - playerX) < 0.22 && speed > 5) {
                         isGameOver = true;
                         speed = 0;
                         playCrashAudio();
@@ -380,7 +445,6 @@
                 }
             }
 
-            // সব গাছ ও গাড়ি স্ক্রিনে আঁকা (ক্র্যাশ করলেও স্থির অবস্থায় দেখা যাবে)
             let renderList = [];
             trees.forEach(tr => { if (tr.z > 0 && tr.z <= 1.05) renderList.push({ type: 'tree', z: tr.z, data: tr }); });
             traffic.forEach(t => { if (t.z > 0 && t.z <= 1.05) renderList.push({ type: 'car', z: t.z, data: t }); });
@@ -388,19 +452,19 @@
 
             renderList.forEach(item => {
                 let p = Math.pow(item.z, 2);
-                let screenY = horizon + p * (H - horizon);
+                let screenY = horizon + p * (carBottomY - horizon);
                 let currentRoadW = roadTopW + (roadBotW - roadTopW) * p;
                 if (item.type === 'tree') {
                     let tr = item.data;
                     let treeX = W / 2 + tr.side * (currentRoadW * 0.52 * tr.offset);
-                    drawTree(treeX, screenY, 0.12 + p * 1.15);
+                    drawTree(treeX, screenY, (0.12 + p * 1.1) * mobileScale);
                 } else {
                     let t = item.data;
-                    drawTrafficCar(W / 2 + t.lane * (currentRoadW * 0.42), screenY, 0.15 + p * 0.95, t.color);
+                    drawTrafficCar(W / 2 + t.lane * (currentRoadW * 0.42), screenY, (0.15 + p * 0.9) * mobileScale, t.color);
                 }
             });
 
-            drawSupraMK4(W / 2 + playerX * (roadBotW * 0.42), H - 55, 1.15, playerTilt, isBoosting);
+            drawSupraMK4(W / 2 + playerX * (roadBotW * 0.42), carBottomY, mobileScale, playerTilt, isBoosting);
             document.getElementById('speed').innerText = Math.round(speed);
             document.getElementById('dist-text').innerText = distance.toFixed(2) + ' km';
             document.getElementById('nitro-bar').style.width = nitro + '%';
